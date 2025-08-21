@@ -1,0 +1,110 @@
+-- LocalScript (StarterGui)
+
+local player = game.Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+local humanoidRoot = char:WaitForChild("HumanoidRootPart")
+
+-- Criar GUI principal
+local screenGui = Instance.new("ScreenGui")
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+-- Função utilitária para criar botões arrastáveis
+local function criarBotao(nome, texto, pos)
+	local botao = Instance.new("TextButton")
+	botao.Name = nome
+	botao.Size = UDim2.new(0, 200, 0, 50)
+	botao.Position = pos
+	botao.Text = texto
+	botao.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+	botao.TextColor3 = Color3.fromRGB(255, 255, 255)
+	botao.Parent = screenGui
+
+	-- Arrastável
+	botao.Active = true
+	botao.Draggable = true
+
+	return botao
+end
+
+-- Criar botões
+local botaoToggle = criarBotao("BotaoToggle", "Ativar Chão", UDim2.new(0.5, -100, 0.85, 0))
+local botaoParar = criarBotao("BotaoParar", "Parar Chão", UDim2.new(0.5, -100, 0.93, 0))
+
+-- Criar label de altura
+local labelAltura = Instance.new("TextLabel")
+labelAltura.Size = UDim2.new(0, 200, 0, 50)
+labelAltura.Position = UDim2.new(0.5, -100, 0.77, 0)
+labelAltura.TextColor3 = Color3.fromRGB(255, 255, 255)
+labelAltura.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+labelAltura.Text = "Altura: 0"
+labelAltura.Parent = screenGui
+
+-- Config do chão
+local velocidade = 10
+local alturaMaxima = 500  -- limite de subida
+local alturaMinima = -100 -- limite de descida
+local chao = nil
+local subindo = false
+local descendo = false
+
+-- Função que cria o chão (gigante)
+local function criarChao()
+	if not chao then
+		chao = Instance.new("Part")
+		chao.Size = Vector3.new(2048, 2, 2048)
+		chao.Anchored = true
+		chao.Position = Vector3.new(0, humanoidRoot.Position.Y - 10, 0)
+		chao.Color = Color3.fromRGB(100, 255, 100)
+		chao.Name = "ChaoGigante"
+		chao.Parent = workspace
+	end
+end
+
+-- Loop de movimento (com limites)
+task.spawn(function()
+	while true do
+		if chao and chao.Parent then
+			local dt = task.wait()
+			local yAtual = chao.Position.Y
+
+			if subindo and yAtual < alturaMaxima then
+				chao.CFrame = chao.CFrame * CFrame.new(0, velocidade * dt, 0)
+			elseif descendo and yAtual > alturaMinima then
+				chao.CFrame = chao.CFrame * CFrame.new(0, -velocidade * dt, 0)
+			end
+
+			-- Atualiza label de altura
+			labelAltura.Text = "Altura: " .. math.floor(chao.Position.Y)
+		else
+			task.wait()
+		end
+	end
+end)
+
+-- Clique no botão Subir/Descer
+botaoToggle.MouseButton1Click:Connect(function()
+	criarChao()
+
+	if not subindo and not descendo then
+		subindo = true
+		descendo = false
+		botaoToggle.Text = "Descer Chão"
+	elseif subindo then
+		subindo = false
+		descendo = true
+		botaoToggle.Text = "Subir Chão"
+	elseif descendo then
+		subindo = true
+		descendo = false
+		botaoToggle.Text = "Descer Chão"
+	end
+end)
+
+-- Clique no botão Parar
+botaoParar.MouseButton1Click:Connect(function()
+	if chao then
+		subindo = false
+		descendo = false
+		botaoToggle.Text = "Continuar"
+	end
+end)
